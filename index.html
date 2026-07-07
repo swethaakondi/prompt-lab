@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Lab — AI Prompt Testing &amp; Comparison Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14171F; --ink-soft:#1D212C;
+    --paper:#F7F5F0; --paper-dim:#EDEAE2;
+    --gold:#E8A33D; --gold-dim:#B9832F;
+    --slate:#8993A6; --slate-dark:#4A5568;
+    --line:#2A2F3A; --line-light:#DCD8CD;
+    --sage:#6B9080; --sage-bg:#E7EEE9;
+    --coral:#C15B4A; --coral-bg:#F5E4E0;
+    --display:"Fraunces", serif; --body:"Inter", sans-serif; --mono:"IBM Plex Mono", monospace;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--paper); color:var(--ink); font-family:var(--body); line-height:1.6; }
+  ::selection{ background:var(--gold); color:var(--ink); }
+
+  header.topbar{ background:var(--ink); color:var(--paper); padding:44px 0 40px; }
+  .wrap{ max-width:960px; margin:0 auto; padding:0 28px; }
+  .eyebrow{ font-family:var(--mono); font-size:12px; letter-spacing:0.08em; color:var(--gold); text-transform:uppercase; display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .eyebrow::before{ content:""; width:20px; height:1px; background:var(--gold); }
+  h1{ font-family:var(--display); font-weight:600; font-size:clamp(30px,5vw,44px); }
+  header.topbar p{ color:var(--slate); margin-top:12px; max-width:56ch; font-size:15px; }
+
+  main{ padding:44px 0 80px; }
+
+  .panel{ background:#fff; border:1px solid var(--line-light); border-radius:8px; padding:24px; margin-bottom:24px; }
+  .panel-title{ font-family:var(--mono); font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-dark); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .panel-title .n{ color:var(--gold-dim); }
+
+  label{ font-family:var(--mono); font-size:12px; color:var(--slate-dark); display:block; margin-bottom:6px; }
+  textarea, input[type=text], select{
+    width:100%; font-family:var(--body); font-size:14px; color:var(--ink);
+    background:var(--paper-dim); border:1px solid var(--line-light); border-radius:6px;
+    padding:12px 14px; resize:vertical;
+  }
+  textarea:focus, input:focus, select:focus, button:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
+  textarea{ min-height:110px; }
+
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .field{ margin-bottom:16px; }
+
+  .params{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; align-items:end; }
+  .slider-wrap{ display:flex; align-items:center; gap:10px; }
+  input[type=range]{ flex:1; accent-color:var(--gold); }
+  .slider-val{ font-family:var(--mono); font-size:13px; min-width:28px; text-align:right; }
+
+  .btn{
+    font-family:var(--mono); font-size:13px; font-weight:500; padding:13px 24px; border-radius:6px;
+    border:1px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .btn-primary{ background:var(--gold); color:var(--ink); }
+  .btn-primary:hover{ background:#F4B858; transform:translateY(-1px); }
+  .btn-ghost{ background:transparent; border-color:var(--line-light); color:var(--slate-dark); }
+  .btn-ghost:hover{ border-color:var(--ink); color:var(--ink); }
+
+  .output-grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .output-card{ border:1px solid var(--line-light); border-radius:8px; padding:18px; background:var(--paper-dim); }
+  .output-card .label{ font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--gold-dim); margin-bottom:10px; }
+  .output-card .response{ font-size:14px; color:var(--ink); white-space:pre-wrap; min-height:60px; }
+  .output-meta{ display:flex; gap:14px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line-light); font-family:var(--mono); font-size:11px; color:var(--slate); }
+
+  .verdict{ margin-top:18px; padding:14px 16px; border-radius:6px; font-size:13px; display:none; }
+  .verdict.show{ display:block; }
+  .verdict.a{ background:var(--sage-bg); color:#2F4C3E; }
+  .verdict.b{ background:var(--coral-bg); color:#6E3225; }
+  .verdict.tie{ background:var(--paper-dim); color:var(--slate-dark); }
+
+  .history{ list-style:none; }
+  .history li{ padding:12px 0; border-top:1px solid var(--line-light); font-size:13px; display:flex; justify-content:space-between; gap:12px; }
+  .history li:last-child{ border-bottom:1px solid var(--line-light); }
+  .history .h-left{ color:var(--slate-dark); }
+  .history .h-time{ font-family:var(--mono); color:var(--slate); white-space:nowrap; }
+  .empty-note{ font-size:13px; color:var(--slate); font-style:italic; padding:8px 0; }
+
+  .actions-row{ display:flex; gap:12px; margin-top:20px; flex-wrap:wrap; }
+
+  footer{ text-align:center; padding:24px 0; font-family:var(--mono); font-size:12px; color:var(--slate); border-top:1px solid var(--line-light); }
+
+  @media (max-width:700px){
+    .row2, .output-grid, .params{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="eyebrow">Prompt engineering project</div>
+    <h1>Prompt Lab</h1>
+    <p>A side-by-side prompt testing and comparison tool. Write two versions of a prompt, tune the tone and creativity, and see how each version shapes the response — then track what worked in your run history.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="panel">
+      <div class="panel-title"><span class="n">01</span> Write your prompts</div>
+      <div class="row2">
+        <div class="field">
+          <label for="promptA">Prompt A</label>
+          <textarea id="promptA" placeholder="e.g. Explain recursion to a beginner.">Explain what an API is, in one short paragraph.</textarea>
+        </div>
+        <div class="field">
+          <label for="promptB">Prompt B (your variation)</label>
+          <textarea id="promptB" placeholder="e.g. Explain recursion like I'm five years old.">You are a patient teacher. Explain what an API is to a complete beginner, using a simple real-world analogy.</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="n">02</span> Tune parameters</div>
+      <div class="params">
+        <div class="field">
+          <label for="temp">Temperature (creativity)</label>
+          <div class="slider-wrap">
+            <input type="range" id="temp" min="0" max="10" step="1" value="4">
+            <span class="slider-val" id="tempVal">0.4</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="tone">Response tone</label>
+          <select id="tone">
+            <option value="concise">Concise</option>
+            <option value="friendly">Friendly</option>
+            <option value="formal">Formal</option>
+            <option value="creative">Creative</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="length">Target length</label>
+          <select id="length">
+            <option value="short">Short (1-2 sentences)</option>
+            <option value="medium" selected>Medium (paragraph)</option>
+            <option value="long">Long (detailed)</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-primary" id="runBtn"><i>▸</i> Run comparison</button>
+        <button class="btn btn-ghost" id="clearBtn">Clear history</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="n">03</span> Compare outputs</div>
+      <div class="output-grid">
+        <div class="output-card">
+          <div class="label">Response A</div>
+          <div class="response" id="outA">Run a comparison to see output here.</div>
+          <div class="output-meta">
+            <span id="metaA-words">— words</span>
+            <span id="metaA-time">— ms</span>
+          </div>
+        </div>
+        <div class="output-card">
+          <div class="label">Response B</div>
+          <div class="response" id="outB">Run a comparison to see output here.</div>
+          <div class="output-meta">
+            <span id="metaB-words">— words</span>
+            <span id="metaB-time">— ms</span>
+          </div>
+        </div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="n">04</span> Run history</div>
+      <ul class="history" id="historyList">
+        <li class="empty-note">No runs yet — your comparisons will log here.</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<footer>Prompt Lab — a prompt engineering practice project</footer>
+
+<script>
+  const tempSlider = document.getElementById('temp');
+  const tempVal = document.getElementById('tempVal');
+  tempSlider.addEventListener('input', () => {
+    tempVal.textContent = (tempSlider.value / 10).toFixed(1);
+  });
+
+  const toneStarters = {
+    concise: ["In short,", "Simply put,", "Put briefly,"],
+    friendly: ["Great question!", "So here's the thing —", "Happy to explain —"],
+    formal: ["To clarify,", "In essence,", "It should be noted that"],
+    creative: ["Picture this:", "Imagine it like a story —", "Here's a way to think about it:"]
+  };
+
+  const lengthMultiplier = { short: 1, medium: 2, long: 3.5 };
+
+  function pseudoRandom(seed){
+    let x = Math.sin(seed) * 10000;
+    return x - Math.floor(x);
+  }
+
+  function synthResponse(prompt, temp, tone, length, variantSeed){
+    if(!prompt.trim()) return "Write a prompt above to see a simulated response.";
+    const starters = toneStarters[tone];
+    const seed = prompt.length * 7 + variantSeed * 13 + temp * 3;
+    const starter = starters[Math.floor(pseudoRandom(seed) * starters.length)];
+
+    const topic = prompt
+      .replace(/^(explain|describe|write|tell me about|what is|define)\s+/i, '')
+      .replace(/[.?!]+$/, '')
+      .trim();
+
+    const base = [
+      `${starter} ${topic || "this topic"} works by breaking the idea into a clear, testable structure that a reader can follow step by step.`,
+      `${topic ? topic.charAt(0).toUpperCase() + topic.slice(1) : "This concept"} depends on the request being specific — the clearer the input, the more focused the output becomes.`,
+      `A well-scoped answer here would define the core idea first, then support it with one concrete example so it doesn't stay abstract.`,
+      `The temperature setting of ${temp.toFixed(1)} nudges this response toward ${temp < 0.4 ? "predictable, safe phrasing" : temp < 0.7 ? "a balanced mix of clarity and variation" : "more varied, exploratory phrasing"}.`,
+      `Tone: ${tone}. That shapes word choice more than content — the underlying facts stay the same across tones.`
+    ];
+
+    const count = Math.max(1, Math.round(lengthMultiplier[length]));
+    return base.slice(0, count).join(" ");
+  }
+
+  function wordCount(str){
+    return str.trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  const historyList = document.getElementById('historyList');
+  let runs = [];
+
+  function addHistoryEntry(a, b, verdictText){
+    if(runs.length === 0){ historyList.innerHTML = ''; }
+    const li = document.createElement('li');
+    const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    li.innerHTML = `<span class="h-left">Run ${runs.length + 1} — ${verdictText}</span><span class="h-time">${time}</span>`;
+    historyList.prepend(li);
+    runs.push({a, b, verdictText, time});
+  }
+
+  document.getElementById('runBtn').addEventListener('click', () => {
+    const promptA = document.getElementById('promptA').value;
+    const promptB = document.getElementById('promptB').value;
+    const temp = tempSlider.value / 10;
+    const tone = document.getElementById('tone').value;
+    const length = document.getElementById('length').value;
+
+    const startA = performance.now();
+    const respA = synthResponse(promptA, temp, tone, length, 1);
+    const timeA = Math.round(performance.now() - startA + 40 + pseudoRandom(promptA.length) * 60);
+
+    const startB = performance.now();
+    const respB = synthResponse(promptB, temp, tone, length, 2);
+    const timeB = Math.round(performance.now() - startB + 40 + pseudoRandom(promptB.length + 1) * 60);
+
+    document.getElementById('outA').textContent = respA;
+    document.getElementById('outB').textContent = respB;
+    document.getElementById('metaA-words').textContent = wordCount(respA) + ' words';
+    document.getElementById('metaB-words').textContent = wordCount(respB) + ' words';
+    document.getElementById('metaA-time').textContent = '~' + timeA + ' ms';
+    document.getElementById('metaB-time').textContent = '~' + timeB + ' ms';
+
+    const wA = wordCount(respA), wB = wordCount(respB);
+    const specificityA = (promptA.match(/\b(specific|example|step|analogy|beginner|simple)\b/gi) || []).length;
+    const specificityB = (promptB.match(/\b(specific|example|step|analogy|beginner|simple)\b/gi) || []).length;
+
+    const verdictEl = document.getElementById('verdict');
+    verdictEl.classList.add('show');
+    let verdictText;
+    if(specificityB > specificityA){
+      verdictEl.className = 'verdict show b';
+      verdictText = 'Prompt B likely performs better — it includes more specific guidance (role, audience, or format), which tends to produce more targeted responses.';
+    } else if(specificityA > specificityB){
+      verdictEl.className = 'verdict show a';
+      verdictText = 'Prompt A likely performs better — it includes more specific guidance than Prompt B.';
+    } else {
+      verdictEl.className = 'verdict show tie';
+      verdictText = 'Both prompts carry similar specificity. Try adding a role, audience, or example to either one to see a clearer difference.';
+    }
+    verdictEl.textContent = verdictText;
+
+    addHistoryEntry(promptA, promptB, verdictText.split(' — ')[0]);
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    runs = [];
+    historyList.innerHTML = '<li class="empty-note">No runs yet — your comparisons will log here.</li>';
+    document.getElementById('verdict').classList.remove('show');
+  });
+</script>
+
+</body>
+</html>
